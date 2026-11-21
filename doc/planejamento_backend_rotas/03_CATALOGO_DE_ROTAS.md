@@ -1,32 +1,32 @@
 # Catálogo de rotas HTTP — proposta para validação
 
-**Status:** proposta de contrato; não substitui aprovação do frontend/produto.  
-**Prefixo proposto:** `/api/v1` (DEC-001).  
+**Status:** decisões base aprovadas pelo responsável em 21/11/2026; validar detalhes de payload com o frontend antes de cada sprint. Nesta Sprint 0, somente as rotas de health estão implementadas; as demais tabelas são o contrato planejado para as próximas sprints.
+**Prefixo aprovado:** `/api/v1` (DEC-001).
 **Formato proposto:** JSON UTF-8, exceto webhook e redirect.
 
 ## Convenções
 
 - Recursos no plural (`products`, `orders`); ações de processo (`checkout`) usam endpoint próprio.
-- IDs usam o tipo aprovado em DEC-008. Não fixar UUID/int até decidir.
+- IDs usam UUID em paths, schemas e persistência (DEC-008).
 - O frontend nunca envia preço oficial, desconto calculado, estoque disponível ou status de pagamento como fonte de verdade.
 - Paginação proposta: `page=1`, `page_size=20`, máximo 100. Ordenação deve ser determinística.
 - Datas em ISO 8601 com timezone; persistência UTC. Dinheiro como decimal string/valor decimal serializado, nunca float binário.
-- `Idempotency-Key` obrigatório nas operações de criação de checkout/pagamento; regra de repetição definida em DEC-023.
-- Status/códigos HTTP sugeridos são contrato candidato. Confirmar com frontend.
+- `Idempotency-Key` obrigatório nas operações de criação de checkout/pagamento; mesma chave e payload repetem o resultado, payload diferente retorna `409` (DEC-023).
+- Status/códigos HTTP dos módulos funcionais são contrato candidato; confirmar com frontend antes da implementação.
 
 ## A. Autenticação (`app/api/routes/auth.py`)
 
 | Método | Path | Acesso | Entrada principal | Saída / status esperado | Requisito |
 |---|---|---|---|---|---|
-| POST | `/auth/clients` | Público + rate limit | E-mail, senha e campos de perfil aprovados | Cliente/token conforme decisão; `201`, `409`, `422` | RF-01 |
+| POST | `/auth/clients` | Público + rate limit | E-mail e senha | Cliente/token; `201`, `409`, `422` | RF-01 / DEC-007 |
 | POST | `/auth/clients/session` | Público + rate limit | E-mail e senha | Token; `200`, `401`, `422` | RF-01 |
 | POST | `/auth/admin/session` | Público + rate limit | Credenciais administrativas | Token de administrador; `200`, `401`, `422` | RF-02 |
 | GET | `/auth/me` | Cliente ou admin | JWT | Identidade mínima e permissões; `200`, `401` | PROPOSTA para frontend |
-| POST | `/auth/clients/google` | Pendente | OAuth authorization code ou início de fluxo | Só definir após DEC-002 | RF-01 contém referência Google |
-| POST | `/auth/refresh` | Pendente | Refresh token/cookie | Só definir após DEC-003 | Não descrito |
+| POST | `/auth/clients/google` | Fora do MVP | — | Não implementado | DEC-002 |
+| POST | `/auth/refresh` | Cliente autenticado | Refresh token rotativo | Resposta conforme contrato da Sprint 1 | DEC-003 |
 | POST | `/auth/logout` | Pendente | Revogação/refresh token | Só definir após DEC-003 | Não descrito |
 
-As rotas de cliente e administrador não devem compartilhar a consulta de identidade como se fossem a mesma tabela. O token precisa carregar tipo de principal e a dependência deve verificar o tipo esperado.
+As rotas de cliente e administrador não devem compartilhar a consulta de identidade como se fossem a mesma tabela. O token carrega `sub`, tipo de principal, `iss`, `aud`, `iat`, `exp` e `jti`; a dependência verifica o tipo esperado. O administrador inicial é provisionado por seed seguro; não há cadastro público de administradores. Google fica fora do MVP.
 
 ## B. Catálogo público (`app/api/routes/products.py`)
 
@@ -57,7 +57,7 @@ A mesclagem pode ser disparada pelo login ou ser endpoint explícito. Este catá
 | POST | `/checkout` | Cliente autenticado | Opções de checkout aprovadas; itens carregados do carrinho | Pedido pendente + expiração/reserva; `201`, `401`, `409`, `422`, `503` | RF-05 |
 | POST | `/checkout/direct` | Cliente autenticado | `product_id`, `quantity` | Pedido pendente + expiração/reserva; `201`, `401`, `404`, `409`, `422` | Sprint 4 |
 
-**Proposta de divisão:** checkout cria o pedido e reserva o estoque; pagamento é iniciado em `POST /payments`. DEC-024 precisa ser aprovada antes de congelar o OpenAPI. Se for decidido que checkout também cria Pix, manter os limites internos de casos de uso e atualizar os testes de contrato.
+**Divisão aprovada (DEC-024):** checkout cria o pedido e reserva o estoque; pagamento é iniciado em `POST /payments`. O total do MVP soma somente os itens, sem frete, impostos ou descontos (DEC-019).
 
 ## E. Pedidos (`app/api/routes/orders.py`)
 
@@ -72,7 +72,7 @@ Para pedido de outro cliente, recomendar resposta `404` para evitar enumeração
 
 | Método | Path | Acesso | Entrada principal | Saída / status | Requisito |
 |---|---|---|---|---|---|
-| POST | `/payments` | Cliente autenticado, dono do pedido | `order_id` e `Idempotency-Key` | Dados Pix, identificador, estado, `expires_at`; `201`, `401`, `404`, `409`, `503` | RF-06 |
+| POST | `/payments` | Cliente autenticado, dono do pedido | `order_id` e `Idempotency-Key` | Dados Pix Mercado Pago, identificador, estado, `expires_at`; `201`, `401`, `404`, `409`, `503` | RF-06 / DEC-025 |
 | GET | `/payments/{payment_id}` | Dono do pagamento; admin por rota administrativa se necessário | ID | Estado e dados seguros; `200`, `404` | RF-06 |
 | POST | `/payments/webhook` | Gateway; sem JWT de cliente | Corpo bruto + headers do gateway | `200`/`202` após registrar evento; `400`/`401` se assinatura inválida | RF-06 |
 
@@ -86,6 +86,7 @@ Todas as rotas exigem identidade administrativa e permissão explícita. Ser adm
 |---|---|---|---|---|---|
 | GET | `/admin/products` | `catalog:read` | Paginação/filtros | Lista administrativa; `200` | RF-08 |
 | POST | `/admin/products` | `catalog:create` | Schema de produto aprovado | `201`, `409`, `422` | RF-08 |
+| POST | `/admin/administrators` | `administrators:create` | E-mail, senha e permissões aprovadas | `201`, `401`, `403`, `409`, `422` | DEC-005 |
 | PATCH | `/admin/products/{product_id}` | `catalog:update` | Campos alteráveis | `200`, `404`, `409`, `422` | RF-08 |
 | DELETE | `/admin/products/{product_id}` | `catalog:delete` | ID | Arquivamento/remoção; `204`, `404` | RF-08 / política pendente |
 | POST | `/admin/inventory/adjustments` | `inventory:adjust` | Produto, delta, motivo e referência | Ajuste/movimentação; `201`, `404`, `409`, `422` | RF-08 |
@@ -97,7 +98,7 @@ Todas as rotas exigem identidade administrativa e permissão explícita. Ser adm
 
 Não criar endpoint administrativo para alterar diretamente status do pagamento/pedido sem política auditável e regra de transição aprovada. Ajustes manuais de estoque devem gerar movimentação auditável; evitar `PUT stock = valor` sem histórico.
 
-## H. Suporte e operação (`support.py`, `health.py`) — PROPOSTA
+## H. Suporte e operação (`support.py`, `health.py`)
 
 | Método | Path | Acesso | Comportamento | Resposta |
 |---|---|---|---|---|
@@ -107,7 +108,7 @@ Não criar endpoint administrativo para alterar diretamente status do pagamento/
 
 A existência mínima de `/support/whatsapp` atende ao RF-09; refinamentos de UX permanecem na sprint P2.
 
-## Formato global de erro — PROPOSTA
+## Formato global de erro
 
 ```json
 {

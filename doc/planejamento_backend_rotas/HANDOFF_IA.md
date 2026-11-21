@@ -2,40 +2,46 @@
 
 - Projeto: backend E-commerce para revendedoras de cosméticos.
 - Data: 21/11/2026.
-- Sprint/TASK-ID: Sprint 0 / `TASK-S0-01`.
-- Estado: PLANEJAMENTO ENTREGUE; implementação não iniciada.
-- Último checkpoint: criação deste pacote de planejamento.
-- Última verificação de código: não executada; o código-fonte backend não foi anexado.
-- Último commit: nenhum conhecido.
+- Sprint/TASK-ID atual: Sprint 0 concluída / revisão de contrato pendente.
+- Estado: implementação da fundação concluída; integração com frontend ainda não revisada.
+- Última verificação: 19 testes passaram; Ruff, formatação, `uv lock --check` e `git diff --check` passaram; Compose foi validado e a imagem foi construída; API conectou a PostgreSQL e Redis temporários usando credenciais codificadas.
+- Último commit: nenhum criado.
 
 ## Contexto mínimo
 
-- Python 3.14 + FastAPI, PostgreSQL/SQLAlchemy 2.0, Redis.
-- Monólito modular com Clean Architecture.
-- Routers finos; lógica nos casos de uso; domínio independente; infra implementa contratos.
-- MVP: auth/RBAC, catálogo/pg_trgm, carrinho visitante/cliente, checkout/estoque, Pix/webhook, pedidos e admin.
+- Python 3.14.8, FastAPI, Pydantic 2, SQLAlchemy 2.0, PostgreSQL, Redis e Alembic.
+- API versionada em `/api/v1`; somente health está funcional nesta Sprint 0.
+- Refresh token rotativo; Google fora do MVP; UUID; Mercado Pago; checkout e pagamento separados.
+- Administrador inicial por seed seguro; cadastro posterior só por administrador autorizado.
+- Total do MVP soma apenas os itens; sem frete, impostos ou descontos.
+- Decisões aprovadas e pendências por sprint estão em `02_DECISOES_PENDENTES.md`.
 
 ## Alterações confirmadas
 
-- Criado pacote de planos e catálogos; nenhum código da aplicação foi alterado.
+- Configuração e dependências travadas em `pyproject.toml`/`uv.lock`.
+- Aplicação FastAPI, composição dos routers, lifespan e dependências de PostgreSQL/Redis.
+- Unit of Work SQLAlchemy, base ORM e ambiente assíncrono Alembic.
+- Unit of Work recebe uma factory de repositórios vinculada à sessão ativa da transação.
+- Health liveness/readiness, envelope de erro sanitizado e `request_id`.
+- Dockerfile/Compose local, testes de API/configuração/transação e instruções no README.
+- Catálogo e registro de decisões atualizados.
 
 ## Não concluído
 
-- Aprovar contrato HTTP e as decisões P0.
-- Implementar Sprint 0 e seguintes.
-
-## Bloqueios
-
-- Consulte os IDs em `02_DECISOES_PENDENTES.md`; principais: DEC-001/002/003/006/014/015/020/021/023/024/025/026/027.
+- Nenhum endpoint de negócio foi implementado; eles pertencem às sprints seguintes.
+- Não há revisões Alembic nem tabelas de negócio nesta etapa.
+- Revisão do OpenAPI com o frontend ainda não executada.
+- Factories de casos de uso serão conectadas junto com casos de uso reais.
 
 ## Próximo passo único
 
-Resolver `TASK-S0-01`: validar prefixo/versionamento e congelar o contrato P0 com o frontend/produto. Atualizar as decisões aprovadas antes de iniciar endpoints dependentes.
+Revisar `/openapi.json` e os paths `/api/v1` com o frontend; depois iniciar `TASK-AUTH-01` conforme `06_PLANO_SPRINT_1_AUTENTICACAO_RBAC.md`.
 
-## Arquivos que a próxima IA deve ler
+## Arquivos para a próxima etapa
 
 - `00_LEIA_PRIMEIRO.md`
 - `PROGRESSO.md`
+- `HANDOFF_IA.md`
 - `02_DECISOES_PENDENTES.md`
-- `03_CATALOGO_DE_ROTAS.md`
-- `05_PLANO_SPRINT_0_FUNDACAO_API.md`
+- `06_PLANO_SPRINT_1_AUTENTICACAO_RBAC.md`
+- `13_TESTES_E_GATES.md`

@@ -9,6 +9,37 @@ Este arquivo é a fonte única para decisões ainda não fixadas. Antes de uma d
 - **MÉDIA:** pode ser prototipada com contrato interno, mas precisa ser decidida antes de expor/fechar MVP.
 - **PROPOSTA:** recomendação técnica deste planejamento; não é decisão confirmada.
 
+## Decisões aprovadas pelo responsável — 21/11/2026
+
+As decisões abaixo foram informadas para a execução da Sprint 0. As propostas foram
+adotadas onde indicado; itens não listados permanecem pendentes.
+
+| DEC | Decisão aprovada |
+|---|---|
+| DEC-001 | Versionar a API sob `/api/v1`. |
+| DEC-002 | Login/cadastro com Google fora do MVP. |
+| DEC-003 | Refresh token persistido com rotação; detalhes de armazenamento e revogação serão definidos na Sprint 1. |
+| DEC-004 | Claims `sub`, tipo de principal, `iss`, `aud`, `iat`, `exp` e `jti`. |
+| DEC-005 | Criar o administrador inicial por seed/configuração segura; administradores autorizados poderão cadastrar outros administradores. Não haverá cadastro público de administrador. |
+| DEC-006 | RBAC explícito, por permissão e negado por padrão; detalhar a matriz na Sprint 1. |
+| DEC-007 | Coletar os campos definidos nos requisitos: e-mail e senha. Não inferir telefone, CPF ou endereço. |
+| DEC-008 | Usar UUID de ponta a ponta. |
+| DEC-009 | Usar o modelo recomendado e incluir todos os campos de produto especificados nos documentos de requisitos. |
+| DEC-010 | Preferir arquivamento/exclusão lógica para preservar histórico. |
+| DEC-011 | Usar armazenamento externo para imagens, com validação de tipo e tamanho. |
+| DEC-014 | Identificar carrinho visitante com token opaco; usar cookie HttpOnly/Secure/SameSite quando o domínio permitir. |
+| DEC-015 | Mesclar carrinhos por `product_id`, revalidando produto/quantidade e recalculando valores no servidor. A regra de colisão de quantidades será fechada antes da Sprint 3. |
+| DEC-019 | No MVP, o total é somente a soma dos itens; frete, impostos e descontos ficam fora. |
+| DEC-020 | Persistir reserva durável no PostgreSQL ligada ao pedido e usar Redis para reserva temporária atômica. |
+| DEC-021 | Usar expiração única de 30 minutos, iniciada com a reserva/checkout. |
+| DEC-022 | Usar operação atômica no Redis e confirmação condicional no PostgreSQL; falha de dependência deve impedir reserva não confirmada. |
+| DEC-023 | Exigir `Idempotency-Key`; mesma chave e payload repetem o resultado, payload diferente gera conflito. |
+| DEC-024 | `POST /checkout` cria pedido/reserva; `POST /payments` inicia o pagamento separadamente. |
+| DEC-025 | Usar Mercado Pago como gateway Pix. |
+| DEC-026 | Validar assinatura sobre o corpo bruto e processar eventos persistidos/idempotentes; consultar o provedor quando necessário para reconciliação. |
+| DEC-027 | Manter estados e transições de pedido e pagamento separados. |
+| DEC-028 | Pagamento tardio não aprova nem baixa estoque sem disponibilidade confirmada; registrar para reconciliação. |
+
 ## Decisões
 
 | ID | Tema / lacuna | Evidência nos documentos | Proposta recomendada | Prioridade |
@@ -51,22 +82,50 @@ Este arquivo é a fonte única para decisões ainda não fixadas. Antes de uma d
 | DEC-036 | WhatsApp | RF-09 exige redirecionamento; sprint 8 fala em refinamentos e pode parecer pós-MVP. URL/telefone ainda não fornecidos. | Tratar endpoint básico de redirecionamento configurado como requisito do MVP; refinamentos ficam em P2. Não aceitar URL arbitrária da requisição. | ALTA |
 | DEC-037 | Contrato de saúde | Não há endpoints de health definidos. | Adicionar liveness/readiness separados; readiness verifica dependências críticas sem expor detalhes internos. | MÉDIA |
 
-## Bloqueios mínimos antes de fechar o contrato da API
+## Decisões ainda pendentes antes dos módulos correspondentes
 
-1. DEC-001: prefixo/versionamento e contrato com React.
-2. DEC-003 a DEC-006: autenticação, ciclo de token, provisionamento e matriz RBAC.
-3. DEC-014 a DEC-017: carrinho visitante e mesclagem.
-4. DEC-020 a DEC-028: reserva, timeout, checkout, gateway, webhooks, idempotência e estados.
-5. DEC-009 a DEC-011: estrutura mínima do catálogo e imagens.
-6. DEC-019: composição do total da compra.
+As decisões aprovadas acima liberam a fundação e os contratos já definidos; os
+itens abaixo não bloqueiam a Sprint 0, mas devem ser concluídos antes de expor
+os módulos correspondentes:
 
-## Log de aprovação (preencher)
+- DEC-009: confirmar o modelo/campos de produto com base nos requisitos antes da Sprint 2.
+- DEC-012/013: validar relevância da busca fuzzy e paginação com testes/frontend.
+- DEC-015: fechar a regra de colisão de quantidades antes da Sprint 3.
+- DEC-016/017: fechar incremento de itens e momento/endpoint de mesclagem do carrinho.
+- DEC-018: confirmar interação do checkout direto com o carrinho.
+- DEC-029/030: validar lista de pedidos e métricas dos relatórios.
+- DEC-031/032: confirmar política operacional de réplica, origens e CSRF por ambiente.
+- DEC-033: definir limites de requisição antes de expor autenticação/checkout.
+- DEC-035/036: confirmar moeda/precisão e destino de atendimento antes do checkout/suporte.
+
+DEC-034 (envelope de erros) e DEC-037 (health checks) foram implementadas na
+fundação conforme as propostas do pacote. A configuração CORS rejeita `*` e
+usa apenas origens explicitamente configuradas.
+
+## Log de aprovação — 21/11/2026
 
 | ID | Decisão aprovada | Responsável | Data | Contrato/documentos atualizados |
 |---|---|---|---|---|
-| DEC-001 | Pendente | Pendente | — | — |
-| DEC-002 | Pendente | Pendente | — | — |
-| DEC-014 | Pendente | Pendente | — | — |
-| DEC-020 | Pendente | Pendente | — | — |
-| DEC-024 | Pendente | Pendente | — | — |
-| DEC-025 | Pendente | Pendente | — | — |
+| DEC-001 | `/api/v1` | Responsável | 2026-11-21 | Catálogo de rotas |
+| DEC-002 | Google fora do MVP | Responsável | 2026-11-21 | Autenticação |
+| DEC-003 | Refresh token rotativo | Responsável | 2026-11-21 | Autenticação |
+| DEC-004 | Claims aprovadas | Responsável | 2026-11-21 | Autenticação |
+| DEC-005 | Seed inicial; admin autorizado pode cadastrar admin | Responsável | 2026-11-21 | Autenticação/Admin |
+| DEC-006 | RBAC explícito, default-deny | Responsável | 2026-11-21 | Autorização |
+| DEC-007 | E-mail e senha; sem campos pessoais inferidos | Responsável | 2026-11-21 | Cadastro de cliente |
+| DEC-008 | UUID | Responsável | 2026-11-21 | API/BD |
+| DEC-009 | Campos de produto dos requisitos | Responsável | 2026-11-21 | Catálogo |
+| DEC-010 | Arquivamento lógico | Responsável | 2026-11-21 | Catálogo |
+| DEC-011 | Storage externo com validações | Responsável | 2026-11-21 | Imagens |
+| DEC-014 | Token opaco/cookie seguro quando possível | Responsável | 2026-11-21 | Carrinho |
+| DEC-015 | Merge por produto com revalidação | Responsável | 2026-11-21 | Carrinho |
+| DEC-019 | Total somente itens | Responsável | 2026-11-21 | Checkout |
+| DEC-020 | Reserva durável + Redis atômico | Responsável | 2026-11-21 | Estoque |
+| DEC-021 | 30 minutos a partir da reserva/checkout | Responsável | 2026-11-21 | Estoque/Pagamento |
+| DEC-022 | Redis atômico + confirmação condicional | Responsável | 2026-11-21 | Estoque |
+| DEC-023 | Idempotência por chave e payload | Responsável | 2026-11-21 | Checkout/Pagamento |
+| DEC-024 | Checkout e criação de pagamento separados | Responsável | 2026-11-21 | Checkout/Pagamento |
+| DEC-025 | Mercado Pago | Responsável | 2026-11-21 | Pagamento |
+| DEC-026 | Webhook assinado e idempotente | Responsável | 2026-11-21 | Pagamento |
+| DEC-027 | Máquinas de estados separadas | Responsável | 2026-11-21 | Pedido/Pagamento |
+| DEC-028 | Pagamento tardio vai para reconciliação | Responsável | 2026-11-21 | Pagamento |
