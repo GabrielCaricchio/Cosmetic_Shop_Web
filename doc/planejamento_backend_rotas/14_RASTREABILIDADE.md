@@ -3,6 +3,7 @@
 | Fonte/requisito | Rotas relacionadas | Casos de uso/infra | Plano | Testes mínimos |
 |---|---|---|---|---|
 | RF-01 cadastro/login cliente | `POST /auth/clients`, `POST /auth/clients/session` | RegisterClient, AuthenticateClient, Argon2/JWT | Sprint 1 | cadastro, duplicidade, login, segredo não exposto |
+| RF-01 sessão e revogação | `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` | RefreshSession, LogoutSession, refresh family, JWT claims | Sprint 1 | rotação, reutilização revogada, logout, principal/tipo |
 | RF-01 Google (ambíguo) | `POST /auth/clients/google` apenas após decisão | OAuth adapter/vínculo de identidade | Sprint 1 condicional | state/nonce, issuer/audience, e-mail verificado |
 | RF-02 login admin/RBAC | `POST /auth/admin/session`, todas `/admin/*` | AuthenticateAdministrator, PermissionPolicy | Sprint 1 e 6 | cliente negado, admin sem permissão, permissão concedida |
 | RF-03 catálogo | `GET /products`, `GET /products/{id}` | ListProducts, GetProduct, ProductRepository/pg_trgm | Sprint 2 | paginação, 404, fuzzy search, ordenação |

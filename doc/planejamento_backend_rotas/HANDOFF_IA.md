@@ -2,9 +2,9 @@
 
 - Projeto: backend E-commerce para revendedoras de cosméticos.
 - Data: 21/11/2026.
-- Sprint/TASK-ID atual: Sprint 0 concluída / revisão de contrato pendente.
-- Estado: implementação da fundação concluída; integração com frontend ainda não revisada.
-- Última verificação: 19 testes passaram; Ruff, formatação, `uv lock --check` e `git diff --check` passaram; Compose foi validado e a imagem foi construída; API conectou a PostgreSQL e Redis temporários usando credenciais codificadas.
+- Sprint/TASK-ID atual: Sprint 1 implementada.
+- Estado: autenticação, refresh rotativo, logout, JWT, RBAC, seed inicial e migration de identidade implementados.
+- Última verificação: 33 testes passaram; Ruff, formatação, `uv lock --check`, `git diff --check`, Alembic upgrade/downgrade passaram.
 - Último commit: nenhum criado.
 
 ## Contexto mínimo
@@ -25,11 +25,13 @@
 - Health liveness/readiness, envelope de erro sanitizado e `request_id`.
 - Dockerfile/Compose local, testes de API/configuração/transação e instruções no README.
 - Catálogo e registro de decisões atualizados.
+- Sprint 1: Argon2, JWT HS256, tabelas `clients`/`administrators`/`refresh_tokens`, dependências de principal/permissão e endpoints `/auth/*`.
+- Regra persistente criada em `.github/copilot-instructions.md`: toda alteração deve atualizar documentação diretamente afetada.
 
 ## Não concluído
 
-- Nenhum endpoint de negócio foi implementado; eles pertencem às sprints seguintes.
-- Não há revisões Alembic nem tabelas de negócio nesta etapa.
+- Validar upgrade/downgrade da migration `20261121_01_create_auth_tables` em PostgreSQL limpo.
+- Conectar um ambiente real aos serviços SQLAlchemy e validar refresh/seed de ponta a ponta.
 - Revisão do OpenAPI com o frontend ainda não executada.
 - Factories de casos de uso serão conectadas junto com casos de uso reais.
 

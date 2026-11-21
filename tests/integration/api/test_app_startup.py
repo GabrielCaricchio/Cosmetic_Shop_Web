@@ -197,14 +197,17 @@ async def test_api_documentation_can_be_disabled() -> None:
 
 def test_read_database_url_requires_a_primary_database_url() -> None:
     with pytest.raises(ValidationError):
-        Settings(database_read_url="postgresql+asyncpg://localhost/read")
+        Settings(
+            database_url=None,
+            database_read_url="postgresql+asyncpg://localhost/read",
+        )
 
 
 def test_invalid_configuration_error_does_not_expose_database_url() -> None:
     secret_url = "postgresql+asyncpg://user:private-password@db/read"
 
     with pytest.raises(ValidationError) as error:
-        Settings(database_read_url=secret_url)
+        Settings(database_url=None, database_read_url=secret_url)
 
     assert secret_url not in str(error.value)
 
@@ -212,6 +215,14 @@ def test_invalid_configuration_error_does_not_expose_database_url() -> None:
 def test_wildcard_cors_origin_is_rejected() -> None:
     with pytest.raises(ValidationError):
         Settings(cors_origins=["*"])
+
+
+def test_production_requires_explicit_jwt_secret() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            environment="production",
+            jwt_secret="local-development-secret-change-me",
+        )
 
 
 async def test_write_session_closes_when_request_fails() -> None:

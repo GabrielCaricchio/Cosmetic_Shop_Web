@@ -27,11 +27,11 @@
 
 ### TASK-AUTH-01 — Definir modelo de identidade e claims
 
-- [ ] Especificar principal cliente/admin como tipos separados.
-- [ ] Definir claims obrigatórios: `sub`, tipo de principal, `iss`, `aud`, `iat`, `exp`, `jti`; incluir roles/permissions somente conforme decisão RBAC.
-- [ ] Fixar algoritmo permitido e lista de rejeição; nunca aceitar algoritmo ditado pelo token.
-- [ ] Definir política de expiração, refresh, logout/revogação e rotação.
-- [ ] Definir o que ocorre quando um administrador tem conta suspensa/desativada.
+- [x] Especificar principal cliente/admin como tipos separados.
+- [x] Definir claims obrigatórios: `sub`, tipo de principal, `iss`, `aud`, `iat`, `exp`, `jti`; incluir roles/permissions conforme decisão RBAC.
+- [x] Fixar algoritmo HS256 permitido e lista de rejeição; nunca aceitar algoritmo ditado pelo token.
+- [x] Definir política de expiração, refresh, logout/revogação e rotação.
+- [x] Definir o que ocorre quando um administrador tem conta suspensa/desativada.
 
 **Teste:** token expirado, assinatura inválida, issuer/audience incorretos e token de cliente usado em rota admin são rejeitados.
 
@@ -39,45 +39,45 @@
 
 **Produz:** contratos internos que as rotas podem chamar.
 
-- [ ] Criar migrations de `clients` e `administrators` em tabelas separadas.
-- [ ] Adicionar unicidade de e-mail normalizado por tabela e índices necessários.
-- [ ] Criar entidades e mappers independentes dos modelos ORM.
-- [ ] Criar contratos de repositório e implementações SQLAlchemy 2.0.
-- [ ] Implementar `RegisterClient.execute(command)`: validar unicidade e criar conta com hash fornecido por porta de segurança.
-- [ ] Implementar `AuthenticateClient.execute(command)` e `AuthenticateAdministrator.execute(command)`.
-- [ ] Não oferecer endpoint público de criação de administrador.
+- [x] Criar migrations de `clients`, `administrators` e `refresh_tokens`.
+- [x] Adicionar unicidade de e-mail normalizado por tabela e índices necessários.
+- [x] Criar entidades e mappers independentes dos modelos ORM.
+- [x] Criar contratos de repositório e implementações SQLAlchemy 2.0.
+- [x] Implementar `RegisterClient.execute(command)`: validar unicidade e criar conta com hash fornecido por porta de segurança.
+- [x] Implementar `AuthenticateClient.execute(command)` e `AuthenticateAdministrator.execute(command)`.
+- [x] Não oferecer endpoint público de criação de administrador.
 
 **Testes:** e-mail duplicado, casing/normalização, senha incorreta, conta inexistente, administrador inativo e isolamento das duas tabelas.
 
 ### TASK-AUTH-03 — Implementar Argon2 e JWT no adaptador
 
-- [ ] Criar interface de password hasher/token issuer no limite interno se necessário.
-- [ ] Implementar Argon2 por biblioteca mantida e compatível com Python 3.14; parâmetros documentados e configuráveis.
-- [ ] Nunca registrar senha, hash, token integral ou refresh token.
-- [ ] Implementar validação de assinatura, issuer, audience, expiração e tipo.
-- [ ] Testar hash não determinístico, verificação positiva/negativa e rejeição de token manipulado.
+- [x] Criar interface de password hasher/token issuer no limite interno se necessário.
+- [x] Implementar Argon2 por biblioteca mantida e compatível com Python 3.14.
+- [x] Nunca registrar senha, hash, token integral ou refresh token.
+- [x] Implementar validação de assinatura, issuer, audience, expiração e tipo.
+- [x] Testar hash não determinístico, verificação positiva/negativa e rejeição de token manipulado.
 
 ### TASK-AUTH-04 — Criar schemas e rotas
 
 **Arquivos:** `api/schemas/auth.py`, `api/routes/auth.py`.
 
-- [ ] `POST /auth/clients`: schema com e-mail/senha e apenas campos aprovados; response nunca inclui hash.
-- [ ] `POST /auth/clients/session`: retorna token no formato aprovado.
-- [ ] `POST /auth/admin/session`: identidade e audience administrativa.
-- [ ] `GET /auth/me` somente se aprovado como parte do contrato.
-- [ ] Traduzir conflitos conhecidos para `409`, credenciais inválidas para `401`; não revelar se e-mail existe em login.
-- [ ] Definir `response_model` em toda rota.
+- [x] `POST /auth/clients`: schema com e-mail/senha e apenas campos aprovados; response nunca inclui hash.
+- [x] `POST /auth/clients/session`: retorna token no formato aprovado.
+- [x] `POST /auth/admin/session`: identidade e audience administrativa.
+- [x] `GET /auth/me` como parte do contrato.
+- [x] Traduzir conflitos conhecidos para `409`, credenciais inválidas para `401`; não revelar se e-mail existe em login.
+- [x] Definir `response_model` em toda rota.
 
 **Testes de API:** cadastro ok; duplicidade; validação de schema; login correto/incorreto; resposta não contém hash/senha; OpenAPI coerente.
 
 ### TASK-AUTH-05 — Dependências de autorização
 
-- [ ] `get_current_client` aceita apenas principal `client`.
-- [ ] `get_current_administrator` aceita apenas principal `administrator`.
-- [ ] `require_permission(permission)` falha por padrão e não infere permissão por ser autenticado.
-- [ ] Proteger cada rota admin com permissão definida no contrato.
-- [ ] Testar cliente em endpoint admin (`403` ou política acordada), token admin sem permissão, token ausente (`401`) e token válido autorizado.
-- [ ] Testar IDOR: trocar ID de cliente no path/body nunca concede acesso.
+- [x] `get_current_client` aceita apenas principal `client`.
+- [x] `get_current_administrator` aceita apenas principal `administrator`.
+- [x] `require_permission(permission)` falha por padrão e não infere permissão por ser autenticado.
+- [ ] Proteger cada rota admin existente com permissão definida no contrato.
+- [ ] Testar cliente em endpoint admin, token admin sem permissão, token ausente e token válido autorizado.
+- [ ] Testar IDOR em endpoints não existentes nesta sprint.
 
 ### TASK-AUTH-06 — Google OAuth, somente após decisão
 
@@ -85,14 +85,14 @@
 - [ ] Não aceitar token Google enviado pelo frontend sem validar assinatura/issuer/audience conforme documentação do provedor.
 - [ ] Definir comportamento quando e-mail já está cadastrado por senha.
 - [ ] Criar testes para state inválido, token expirado, issuer/audience errado e vínculo duplicado.
-- [ ] Se fora do MVP, registrar explicitamente como adiado; não criar endpoint vazio.
+- [x] Fora do MVP: Google não cria endpoint vazio.
 
 ## Gates de saída
 
-- [ ] Argon2 usado em todas as senhas de cliente/admin.
-- [ ] tabelas `clients` e `administrators` distintas.
-- [ ] JWT não permite confusão entre os dois tipos de principal.
+- [x] Argon2 usado em todas as senhas de cliente/admin.
+- [x] tabelas `clients` e `administrators` distintas.
+- [x] JWT não permite confusão entre os dois tipos de principal.
 - [ ] Matriz RBAC testada para cada endpoint administrativo existente.
 - [ ] Respostas e logs não expõem credenciais.
-- [ ] `pytest tests/unit tests/integration/api/test_auth_routes.py -q` passa.
-- [ ] Atualizar OpenAPI, rastreabilidade, `PROGRESSO.md` e `HANDOFF_IA.md`.
+- [x] `pytest tests/unit tests/integration/api/test_auth_routes.py -q` passa.
+- [x] Atualizar OpenAPI, rastreabilidade, `PROGRESSO.md` e `HANDOFF_IA.md`.

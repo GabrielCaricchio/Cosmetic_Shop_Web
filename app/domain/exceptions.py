@@ -20,3 +20,19 @@ class InvalidStateTransition(DomainError):
 
 class PermissionDenied(DomainError):
     pass
+
+
+class EmailAlreadyUsed(DomainError):
+    pass
+
+
+class InvalidCredentials(DomainError):
+    pass
+
+
+class AdministratorInactive(DomainError):
+    pass
+
+
+class RefreshTokenInvalid(DomainError):
+    pass

@@ -1,5 +1,16 @@
 # Estratégia de testes e gates de qualidade
 
+## Auditoria da suíte — 21/11/2026
+
+- Os testes de autenticação cobrem cadastro/duplicidade, login correto/incorreto,
+  normalização de e-mail, schema inválido, claims/tipo/audience, refresh rotativo,
+  reutilização com revogação da família, logout, admin inativo e RBAC por permissão.
+- Foram corrigidos testes enganosos: o teste de `/auth/me` deixou de representar
+  autorização administrativa; RBAC passou a usar uma rota protegida real.
+- O teste de JWT passou a criar token expirado, além de manipulação, issuer e audience.
+- Ausências restantes: testes PostgreSQL reais de repositório/concorrência,
+  IDOR em endpoints ainda não existentes e webhook/carrinho pertencem às próximas sprints.
+
 ## 1. Pirâmide de testes
 
 | Nível | O que testar | Dependências | Quando executar |

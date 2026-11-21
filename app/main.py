@@ -1,29 +1,36 @@
 import logging
 from contextlib import AsyncExitStack, asynccontextmanager
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.routes import api_router
 from app.api.schemas.errors import ErrorDetail, ErrorResponse
 from app.config import Settings, get_settings
 from app.domain.exceptions import (
+    AdministratorInactive,
     DomainError,
+    EmailAlreadyUsed,
     InsufficientStock,
     InvalidCart,
+    InvalidCredentials,
     InvalidStateTransition,
     PermissionDenied,
     ProductNotFound,
+    RefreshTokenInvalid,
 )
 from app.infra.database.connection import (
     create_database_engine,
     create_session_factory,
 )
 from app.infra.redis import create_redis_client
+from app.infra.security import SecurityAdapter
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +56,10 @@ DOMAIN_ERRORS = {
         "Transição de estado inválida.",
     ),
     PermissionDenied: (403, "FORBIDDEN", "Acesso não permitido."),
+    EmailAlreadyUsed: (409, "CONFLICT", "E-mail já cadastrado."),
+    InvalidCredentials: (401, "UNAUTHORIZED", "Credenciais inválidas."),
+    AdministratorInactive: (401, "UNAUTHORIZED", "Credenciais inválidas."),
+    RefreshTokenInvalid: (401, "UNAUTHORIZED", "Refresh token inválido."),
 }
 
 
@@ -99,6 +110,44 @@ async def _lifespan(app: FastAPI):
                 )
             app.state.write_session_factory = create_session_factory(write_engine)
             app.state.read_session_factory = create_session_factory(read_engine)
+            if settings.initial_admin_email and settings.initial_admin_password:
+                from app.infra.database.auth_models import AdministratorModel
+
+                security = app.state.security
+                async with app.state.write_session_factory() as session:
+                    result = await session.execute(
+                        select(AdministratorModel).where(
+                            AdministratorModel.email
+                            == settings.initial_admin_email.strip().lower()
+                        )
+                    )
+                    if result.scalar_one_or_none() is None:
+                        now = datetime.now(UTC)
+                        session.add(
+                            AdministratorModel(
+                                id=uuid4(),
+                                email=settings.initial_admin_email.strip().lower(),
+                                password_hash=security.hash_password(
+                                    settings.initial_admin_password
+                                ),
+                                is_active=True,
+                                permissions=[
+                                    "administrators:create",
+                                    "catalog:create",
+                                    "catalog:read",
+                                    "catalog:update",
+                                    "catalog:delete",
+                                    "inventory:adjust",
+                                    "inventory:read",
+                                    "orders:read",
+                                    "reports:sales:read",
+                                    "reports:inventory:read",
+                                ],
+                                created_at=now,
+                                updated_at=now,
+                            )
+                        )
+                        await session.commit()
 
         if settings.redis_url:
             redis_client = create_redis_client(settings.redis_url)
@@ -126,6 +175,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.write_session_factory = None
     app.state.read_session_factory = None
     app.state.redis = None
+    app.state.security = SecurityAdapter(
+        jwt_secret=configured_settings.jwt_secret,
+        jwt_issuer=configured_settings.jwt_issuer,
+        jwt_audience=configured_settings.jwt_audience,
+        access_token_minutes=configured_settings.access_token_minutes,
+        refresh_token_days=configured_settings.refresh_token_days,
+        administrator_audience=configured_settings.administrator_jwt_audience,
+    )
+    app.state.auth_services = None
 
     if configured_settings.cors_origins:
         app.add_middleware(

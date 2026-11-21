@@ -4,7 +4,28 @@
 
 The backend uses Python 3.14, FastAPI, Pydantic 2, SQLAlchemy 2.0, PostgreSQL,
 Redis, and Alembic. HTTP routes are versioned under `/api/v1`; the first
-implemented routes are `/health/live` and `/health/ready`.
+implemented route areas include health and Sprint 1 authentication.
+
+### Authentication
+
+The Sprint 1 API provides:
+
+- `POST /api/v1/auth/clients`
+- `POST /api/v1/auth/clients/session`
+- `POST /api/v1/auth/admin/session`
+- `POST /api/v1/auth/refresh`
+- `POST /api/v1/auth/logout`
+- `GET /api/v1/auth/me`
+
+Passwords use Argon2. Access JWTs expire after 15 minutes and refresh tokens
+expire after 7 days and are persisted only as SHA-256 hashes with rotation.
+Configure `JWT_SECRET`, `JWT_ISSUER`, `JWT_AUDIENCE`,
+`ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`, and, only when provisioning the
+initial administrator, `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD`.
+Set `ENVIRONMENT=production` and provide an explicit `JWT_SECRET` with at least
+32 characters outside development. Administrative JWTs use
+`ADMINISTRATOR_JWT_AUDIENCE`.
+The seed is idempotent and creates no public administrator endpoint.
 
 ### Run locally
 
