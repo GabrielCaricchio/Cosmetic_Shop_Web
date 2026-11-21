@@ -2,11 +2,11 @@ services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-cosmetic_shop}
+      POSTGRES_USER: ${POSTGRES_USER:-cosmetic_shop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only_change_me}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -16,9 +16,9 @@ services:
       retries: 10
 
   redis:
-    image: redis:7-alpine
+    image: redis:8.10.3-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -30,17 +30,24 @@ services:
       context: .
       dockerfile: app/dockerfile
     environment:
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL with URL-encoded credentials and host db}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://cosmetic_shop:local_dev_only_change_me@db:5432/cosmetic_shop}
       REDIS_URL: redis://redis:6379/0
-      CORS_ORIGINS: '["http://localhost:5173"]'
+      CORS_ORIGINS: '["${FRONTEND_ORIGIN:-http://localhost:5174}"]'
       DOCS_ENABLED: ${DOCS_ENABLED:-true}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  frontend:
+    build:
+      context: ./front
+      dockerfile: dockerfile
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5174}:5173"
 
 volumes:
   postgres_data:
