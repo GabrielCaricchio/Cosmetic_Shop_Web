@@ -27,15 +27,35 @@ Em resumo:
 
 | Verificação | Resultado |
 |---|---|
-| `uv run pytest -q` | 33 testes passaram |
 | `uv run ruff check .` | Passou |
 | `uv run ruff format --check .` | Passou; 64 arquivos já formatados |
 | `uv lock --check` | Passou |
 | `uv run python --version` | Python 3.14.8 |
 | Importação de `app.main` | Passou |
 | `docker compose config --quiet` | Passou |
+| `uv run pytest -q` no host, com os serviços Docker ativos | 33 testes passaram |
+| Docker Compose isolado: PostgreSQL 17 e Redis 8 | Ambos ficaram saudáveis |
+| Migration Alembic em PostgreSQL Docker | `upgrade head`, `downgrade base` e novo `upgrade head` passaram |
+| API em container com PostgreSQL/Redis | `/api/v1/health/ready` retornou `200` e `{"status":"ok"}` |
+| Fluxo HTTP de autenticação contra a API containerizada | Cadastro/login cliente, duplicidade, admin seed/login, `/auth/me`, rotação/replay de refresh e logout passaram |
+| Verificação de persistência de hashes | PostgreSQL confirmou hashes Argon2id para cliente e administrador; os hashes não foram exibidos |
+| Conectividade Redis | `redis-cli ping` retornou `PONG` |
 
-**Limite da verificação:** nesta análise, não foram iniciados containers nem executados novamente testes contra PostgreSQL/Redis reais. O arquivo `PROGRESSO.md` registra validações anteriores de migration em PostgreSQL temporário e execução da API com PostgreSQL/Redis em Docker; esses resultados são evidências históricas documentadas, não foram reproduzidos pelos comandos acima. A suíte atual não contém testes de repositório de autenticação contra PostgreSQL.
+**Como foi executado:** os serviços foram iniciados em um projeto Compose isolado (`s0s1audit`), sem reutilizar ou parar containers de outros projetos. O banco e a rede desse projeto foram descartados após a validação.
+
+Comandos de infraestrutura/migration usados:
+
+```bash
+docker compose -p s0s1audit up -d db redis
+docker compose -p s0s1audit build api
+docker compose -p s0s1audit run --rm api uv run --frozen alembic upgrade head
+docker compose -p s0s1audit run --rm api uv run --frozen alembic downgrade base
+docker compose -p s0s1audit run --rm api uv run --frozen alembic upgrade head
+```
+
+O smoke test HTTP foi executado contra uma instância temporária da API publicada apenas em `127.0.0.1:8001`, com credenciais de administrador descartáveis de teste.
+
+**Limite da verificação:** embora o smoke test adicional tenha exercitado a API containerizada com PostgreSQL e Redis reais, a suíte automatizada atual continua usando repositórios em memória nos testes de rotas de autenticação e não contém uma suíte de integração repetível de repositórios contra PostgreSQL/Redis. O Redis foi validado por readiness e PING; não há ainda comportamento de carrinho/reserva implementado nesta sprint para testar nele.
 
 ## Sprint 0 — Fundação da API
 
@@ -47,6 +67,7 @@ Em resumo:
 - Existem endpoints distintos de liveness e readiness; readiness verifica banco e Redis, aplica timeout e não retorna detalhes internos.
 - Há tratamento global de erros e correlação por `request_id`.
 - O Compose está configurado e sua configuração foi validada nesta análise.
+- A execução Docker desta revisão confirmou conexão da API real com PostgreSQL e Redis pela readiness; a migration também passou por upgrade, downgrade e novo upgrade.
 
 ### Pendências
 
@@ -73,11 +94,11 @@ Em resumo:
 1. **Não há rotas administrativas reais implementadas.** [app/api/routes/admin.py](app/api/routes/admin.py) contém apenas um `APIRouter` vazio. Portanto, não há endpoint real do produto no qual comprovar cliente negado, administrador sem permissão negado e administrador autorizado permitido.
 2. **O teste de RBAC usa uma rota artificial.** O teste cria um endpoint temporário protegido por `require_permission`; isso verifica o helper, mas não comprova a proteção de uma rota administrativa da aplicação.
 3. **O próprio plano mantém gates de RBAC desmarcados.** Permanecem pendentes a proteção de rotas administrativas existentes e os testes da matriz de permissões por endpoint.
-4. **A integração de autenticação com persistência real não faz parte da suíte atual.** Os testes de API usam repositórios em memória. O progresso registra uma validação anterior da migration em PostgreSQL, mas essa validação não é repetida pelos testes atualmente executados.
+4. **A suíte automatizada de autenticação não integra com persistência real.** Os testes de API continuam usando repositórios em memória. Como validação complementar nesta revisão, foi executado um smoke test HTTP contra a API containerizada conectada ao PostgreSQL; cadastro, unicidade, login de cliente/admin e refresh/logout passaram, e o banco confirmou hashes Argon2id sem expor seus valores. A migration também passou por upgrade/downgrade/upgrade no PostgreSQL Docker.
 5. **A aplicação viola a direção de dependências descrita na arquitetura.** `app/application/auth.py` importa `SecurityAdapter` diretamente de `app.infra.security`. Além disso, `app/api/routes/auth.py` importa e captura `IntegrityError` do SQLAlchemy, expondo detalhe de infraestrutura na camada HTTP.
 6. **Rate limiting não está implementado.** O catálogo de rotas descreve cadastro e logins como públicos com rate limit; DEC-033, sobre limites por requisição, ainda consta como pendente.
 
-**Parecer da Sprint 1:** os fluxos básicos de identidade e autenticação estão implementados e os testes disponíveis passam. Ainda assim, o gate de RBAC não pode ser considerado concluído sem rotas administrativas reais e sua validação; persistência e concorrência também não estão cobertas pela suíte atual.
+**Parecer da Sprint 1:** os fluxos básicos de identidade e autenticação estão implementados. Além dos testes disponíveis, o smoke test desta revisão confirmou operações de autenticação com PostgreSQL real dentro do fluxo da API containerizada. Ainda assim, o gate de RBAC não pode ser considerado concluído sem rotas administrativas reais e sua validação; os testes de concorrência e a integração repetível de repositórios ainda não estão cobertos pela suíte automatizada.
 
 ## Divergência entre requisitos e decisões
 
@@ -87,7 +108,7 @@ A implementação está alinhada com a decisão aprovada, mas não com a redaç�
 
 ## Conclusão e próximos fechamentos
 
-O status do arquivo [PROGRESSO.md](doc/planejamento_backend_rotas/PROGRESSO.md) declara a Sprint 0 concluída e a Sprint 1 implementada/em validação. A evidência de código, gates e testes justifica um parecer mais restrito: **backend da Sprint 0 majoritariamente pronto e autenticação básica da Sprint 1 implementada, mas ambas ainda têm critérios de integração/validação pendentes.**
+O status do arquivo [PROGRESSO.md](doc/planejamento_backend_rotas/PROGRESSO.md) declara a Sprint 0 concluída e a Sprint 1 implementada/em validação. Os testes Docker desta revisão fortalecem a evidência de que PostgreSQL, Redis, migration e autenticação cliente/admin funcionam integrados. Ainda assim, o parecer permanece: **backend da Sprint 0 majoritariamente pronto e autenticação básica da Sprint 1 implementada, mas ambas ainda têm critérios de integração/validação pendentes**, especialmente a integração frontend/backend e o RBAC em rotas administrativas reais.
 
 Para fechar o parecer das duas sprints:
 
